@@ -23,6 +23,7 @@ import {
   FaPoll,
   FaHiking,
   FaMoneyCheck,
+  FaPlaneDeparture,
 } from "react-icons/fa";
 import NavItem from "./dashboard/components/NavItems";
 
@@ -40,7 +41,7 @@ function Sidebar() {
         `${process.env.NEXT_PUBLIC_BACKLINK}/dashboard/office/list`,
         {
           withCredentials: true,
-        }
+        },
       );
       setMenu(res.data.data.enabled_services);
       setofficeName(res.data.data.name);
@@ -86,52 +87,11 @@ function Sidebar() {
               icon={FaHouseUser}
               text="Office Details"
             />
-            <NavItem href="/dashboard/banner" icon={FaDiceD6} text="Banner" />
-
             {menu?.includes("about") && (
               <NavItem
                 href="/dashboard/aboutus"
                 icon={FaAppStoreIos}
                 text="About Us"
-              />
-            )}
-
-            {menu?.includes("notice") && (
-              <NavItem
-                href="/dashboard/notice"
-                icon={FaCommentAlt}
-                text="Notices"
-              />
-            )}
-
-            {menu?.includes("ads") && (
-              <NavItem
-                href="/dashboard/adverstisement"
-                icon={FaAdversal}
-                text="Advertisements"
-              />
-            )}
-
-            {menu?.includes("staff") && (
-              <>
-                <NavItem
-                  href="/dashboard/addcategoryform"
-                  icon={FaDochub}
-                  text="Designations"
-                />
-                <NavItem
-                  href="/dashboard/staffadd"
-                  icon={FaBaby}
-                  text="Staff"
-                />
-              </>
-            )}
-
-            {menu?.includes("people") && (
-              <NavItem
-                href="/dashboard/members"
-                icon={FaRegUser}
-                text="Members Desk"
               />
             )}
 
@@ -143,43 +103,17 @@ function Sidebar() {
               />
             )}
 
-            {menu?.includes("video-gallery") && (
-              <NavItem
-                href="/dashboard/video_gallery"
-                icon={FaPhotoVideo}
-                text="Video Gallery"
-              />
-            )}
-
             <NavItem
               href="/dashboard/packages"
               icon={FaHiking}
               text="Tour Packages"
             />
 
-            {menu?.includes("service") && (
-              <NavItem
-                href="/dashboard/serviceform"
-                icon={FaServicestack}
-                text="Services"
-              />
-            )}
-
-            {menu?.includes("counter") && (
-              <NavItem
-                href="/dashboard/counters"
-                icon={FaPoll}
-                text="Counters"
-              />
-            )}
-
-            {!menu?.includes("activity") && (
-              <NavItem
-                href="/dashboard/activity"
-                icon={FaCalendar}
-                text="Activities"
-              />
-            )}
+            <NavItem
+              href="/dashboard/departures"
+              icon={FaPlaneDeparture}
+              text="Departures"
+            />
 
             <NavItem
               href="/dashboard/enquiry"
@@ -193,21 +127,6 @@ function Sidebar() {
               text="Contact"
             />
 
-            {menu?.includes("faq") && (
-              <NavItem
-                href="/dashboard/faq"
-                icon={FaQuestionCircle}
-                text="Faq"
-              />
-            )}
-            {menu?.includes("grievance") && (
-              <NavItem
-                href="/dashboard/grievance"
-                icon={FaEnvelopeOpenText}
-                text="Grievance"
-              />
-            )}
-
             <NavItem
               href="/dashboard/bank"
               icon={FaMoneyCheck}
@@ -218,11 +137,6 @@ function Sidebar() {
               icon={FaInstalod}
               text="Social Link"
             />
-            {/* <NavItem
-              href="/dashboard/useful-links"
-              icon={FaBookmark}
-              text="Useful Links"
-            /> */}
             <li className="nav-item d-none">
               <Link href="/dashboard/usermasterpage" className="nav-link">
                 <FaCircle className="nav-icon" />

@@ -1,78 +1,101 @@
 export const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
-export const fmtDate = (d) => (/* @__PURE__ */ new Date(d + "T00:00:00")).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-const IMAGES = ["/images/kerala-hills.jpg", "/images/bali-coast.jpg", "/images/broken-beach.jpg", "/images/indonesia-volcano.jpg", "/images/thailand-temple.jpg"];
-const BASE = { "South India": 24e3, "North India": 32e3, "East India": 21e3, "West India": 27e3, International: 55e3 };
-const BEST = { "South India": "Oct – Mar", "North India": "Mar – Jun, Sep – Nov", "East India": "Oct – May", "West India": "Nov – Feb", International: "Nov – Apr" };
-const ACTS = {
-  "South India": [
-    ["Sunrise nature walk", "Start the day among mist, birdsong and green hills with a local naturalist."],
-    ["Backwater cruise", "Glide through palm-lined canals on a traditional boat."],
-    ["Spice & tea plantation visit", "Walk the estates and taste fresh-brewed chai at the source."],
-    ["Cooking class", "Learn regional recipes in a local family's home kitchen."],
-    ["Temple & heritage trail", "Guided walk through centuries-old shrines and markets."]
-  ],
-  "North India": [
-    ["Guided mountain trek", "Easy to moderate trails with sweeping valley views."],
-    ["Riverside sunrise yoga", "A calm, guided session as the day begins."],
-    ["Market & food crawl", "Taste local street food with a guide who knows the best stalls."],
-    ["Monastery or temple visit", "Quiet, scenic stops with the story behind each place."],
-    ["Bonfire evening", "Music, stories and a warm dinner under the stars."]
-  ],
-  "East India": [
-    ["Sunrise viewpoint drive", "Catch the first light on the hills before the crowds."],
-    ["Tea estate & toy-train ride", "A slow, scenic ride through terraced gardens."],
-    ["Heritage walk", "Old lanes, colonial buildings and hidden cafes."],
-    ["Boat safari", "Spot wildlife from the water with an expert guide."],
-    ["Local food trail", "Regional dishes you won't find on a menu card."]
-  ],
-  "West India": [
-    ["Fort & palace tour", "Walk the ramparts with a guide who brings history to life."],
-    ["Sunset session", "Dunes, beach or lakeside, whichever suits the place best."],
-    ["Folk music dinner", "Live local performances over a traditional meal."],
-    ["Bazaar walk", "Textiles, handicrafts and bargains with a local companion."],
-    ["Photography outing", "Golden-hour shots with tips from a local photographer."]
-  ],
-  International: [
-    ["Guided landmark tour", "The main sights, minus the queues, with an English-speaking guide."],
-    ["Island hopping & snorkel", "Clear water, coral reefs and a beach lunch."],
-    ["Street-food night walk", "Taste your way through the best night markets."],
-    ["Sunset viewpoint", "A quiet cliff-top or temple-top stop at golden hour."],
-    ["Cultural show & dinner", "Traditional dance and a local feast."]
-  ]
+
+// backend ISO date পাঠায়। UTC তে format না করলে timezone-এ দিন সরে যায়
+export const fmtDate = (d) =>
+  new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+export const to12h = (t) => {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${String(h % 12 || 12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 };
-const hash = (s) => [...s].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
-const title = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-export const overrides = {};
+
+export const minusHours = (t, h = 3) => {
+  const m = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(t || "");
+  if (!m) return "";
+  const mins = ((Number(m[1]) % 12) + (m[3] === "PM" ? 12 : 0)) * 60 + Number(m[2]);
+  const r = (mins - h * 60 + 1440) % 1440;
+  const hh = Math.floor(r / 60);
+  return `${String(hh % 12 || 12).padStart(2, "0")}:${String(r % 60).padStart(2, "0")} ${hh >= 12 ? "PM" : "AM"}`;
+};
+
+export const normalizeDeparture = (x) => ({
+  id: x._id,
+  pkgId: x.package?._id ?? x.package,
+  place: x.package?.place,
+  date: x.date,
+  time: to12h(x.departure_time),
+  reportTime: x.report_time ? to12h(x.report_time) : "",
+  seats: x.seats_left ?? 0,
+  price: x.price,
+  season: x.season || "shoulder",
+});
+
+export const normalizePackage = (p) => ({
+  id: p._id,
+  name: p.name,
+  region: p.place,
+  country: p.country || "",
+  days: p.duration,
+  price: p.price,
+  persons: p.persons,
+  rating: p.rating ?? null,
+  reviews: p.reviews_count ?? 0,
+  image: p.image,
+  gallery: [...new Set([p.image, ...(p.gallery ?? [])].filter(Boolean))],
+  blurb: p.description || "",
+  highlights: p.highlights ?? [],
+  activities: (p.activities ?? []).map((a) => ({ title: a.title, text: a.text || "" })),
+  hotels: (p.hotels ?? []).map((h) => ({
+    name: h.name,
+    stars: h.stars || 3,
+    perNight: h.per_night || 0,
+    perks: h.perks ?? [],
+    blurb: h.blurb || undefined, // ফাঁকা হলে HotelsShowcase নিজের লেখা বসায়
+    mapUrl: h.map_url || undefined,
+  })),
+  inclusions: p.inclusions?.length ? p.inclusions : p.highlights ?? [],
+  exclusions: p.exclusions ?? [],
+  itinerary: p.itinerary ?? [],
+  stops: (p.stops ?? []).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng)),
+  addons: p.addons ?? [],
+  cancellation: p.cancellation_policy ?? [],
+  goodToKnow: p.good_to_know ?? [],
+  airport: p.departure_airport || "",
+  reportHours: p.report_before_hours ?? 3,
+  negotiation: p.negotiation?.enabled ? p.negotiation : { enabled: false },
+});
+
+// d = toDestination() এর result
 export function getDetails(d) {
-  const h = hash(d.id);
-  const place = title(d.name);
-  const price = BASE[d.zone] + h % 7 * 1e3;
-  const start = IMAGES.indexOf(d.image);
-  const gallery = start < 0 ? IMAGES : [...IMAGES.slice(start), ...IMAGES.slice(0, start)];
-  const days = ["4N / 5D", "5N / 6D", "6N / 7D"][h % 3];
-  const night = (f) => Math.round(price * f / 100) * 100;
-  const dates = ["2026-11-14", "2026-12-05", "2027-01-09", "2027-02-13", "2027-03-13"];
-  const mults = [0.92, 1.15, 1.15, 1, 1];
-  const times = ["06:10 AM", "07:30 AM", "09:45 PM", "05:50 AM"];
-  const base = {
-    price,
-    days,
-    gallery,
-    rating: 4.6 + h % 4 / 10,
-    reviews: 120 + h % 700,
-    activities: ACTS[d.zone].map(([t, x]) => ({ title: t, text: x })),
-    hotels: [
-      { name: `${place} Heritage Resort`, stars: 5, perNight: night(0.12), perks: ["Breakfast included", "Pool & spa", "Airport pickup"] },
-      { name: `The ${place} Boutique Stay`, stars: 4, perNight: night(0.07), perks: ["Breakfast included", "Free Wi-Fi", "Local guide desk"] },
-      { name: `${place} Comfort Inn`, stars: 3, perNight: night(0.04), perks: ["Clean & central", "Free Wi-Fi", "Great value"] }
+  const p = normalizePackage(d.raw);
+  return {
+    price: p.price,
+    days: p.days,
+    gallery: p.gallery,
+    rating: p.rating,
+    reviews: p.reviews,
+    // activities না থাকলে আগের মতো highlights দিয়েই চলবে
+    activities: p.activities.length
+      ? p.activities
+      : p.highlights.map((t) => ({ title: t, text: "" })),
+    hotels: p.hotels,
+    departures: d.deps.map(normalizeDeparture),
+    paragraphs: p.blurb.split(/\n+/).filter(Boolean),
+    includes: p.inclusions,
+    excludes: p.exclusions,
+    itinerary: p.itinerary,
+    stops: p.stops,
+    addons: p.addons,
+    cancellation: p.cancellation,
+    goodToKnow: p.goodToKnow,
+    airport: p.airport,
+    reportHours: p.reportHours,
+    negotiation: p.negotiation,
+    glance: [
+      ["Duration", p.days],
+      ...(p.persons ? [["Group size", `Up to ${p.persons} travellers`]] : []),
+      ...(p.airport ? [["Starts from", p.airport]] : []),
     ],
-    departures: dates.map((date, i) => ({ date, time: times[(h + i) % 4], seats: 3 + (h >> i * 3) % 12, mult: mults[i] })),
-    paragraphs: [
-      d.description,
-      `Your ${days} journey to ${place} is paced for real rest: unhurried mornings, a local guide who knows the quiet corners, and stays chosen for comfort and character. Every Foxico itinerary is hand-built, so we can adjust it to your dates, budget and interests.`
-    ],
-    includes: ["Handpicked stays with breakfast", "Local guide & sightseeing", "All transfers on tour", "Entry tickets listed in the itinerary", "24×7 trip support"],
-    glance: [["Duration", days], ["Best time", BEST[d.zone]], ["Group size", "2 – 12 travellers"], ["Starts from", "Kolkata"]]
   };
-  return { ...base, ...overrides[d.id] };
 }

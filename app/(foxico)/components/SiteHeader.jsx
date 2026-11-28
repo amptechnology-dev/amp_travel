@@ -9,7 +9,7 @@ const goTo = (id) => {
     window.location.href = `/#${id}`;
   }
 };
-export function SiteHeader() {
+export function SiteHeader({ brand = "Foxico" }) {
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
@@ -32,7 +32,7 @@ export function SiteHeader() {
       <nav className="sx-nav" aria-label="Section navigation">
         <button type="button" className="sx-nav-brand" onClick={() => {
     window.location.href = "/";
-  }}>Foxico</button>
+  }}>{brand}</button>
         <button type="button" className="sx-burger" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu aria-hidden="true" /></button>
         <div className="sx-nav-links">
           {NAV_ITEMS.map(([id, l]) => <button key={id} type="button" onClick={() => goTo(id)}>{l}</button>)}
@@ -42,7 +42,7 @@ export function SiteHeader() {
       {menuOpen && <div className="sx-drawer-overlay" onClick={() => setMenuOpen(false)}>
           <aside className="sx-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
             <div className="sx-drawer-head">
-              <b>Foxico</b>
+              <b>{brand}</b>
               <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}><X aria-hidden="true" /></button>
             </div>
             <nav>

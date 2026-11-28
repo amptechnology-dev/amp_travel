@@ -6,7 +6,7 @@ export function CardOverlay({ destination }) {
   const info = getDetails(destination);
   return <div className="card-overlay" aria-hidden="true">
       <div className="card-overlay-top">
-        <span className="card-rating"><Star fill="currentColor" />{info.rating.toFixed(1)}</span>
+        {info.rating != null ? <span className="card-rating"><Star fill="currentColor" />{info.rating.toFixed(1)}</span> : <span />}
         <span>{info.days}</span>
       </div>
       <div className="card-tags">{info.activities.slice(0, 2).map((a) => <span key={a.title}>{a.title}</span>)}</div>
